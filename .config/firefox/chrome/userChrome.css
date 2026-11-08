@@ -83,6 +83,14 @@
     background-color: color-mix(in srgb, var(--rig-surface0) 35%, transparent) !important;
 }
 
+/* ---- Font (any theme) --------------------------------------------------- */
+
+/* The bar's font on every OS. Many chrome elements set a system font directly,
+ * so inheriting from :root is not enough. */
+* {
+    font-family: "CommitMono Nerd Font" !important;
+}
+
 /* ---- Shapes (any theme) ------------------------------------------------- */
 
 :root {

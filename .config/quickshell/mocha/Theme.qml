@@ -33,6 +33,9 @@ Singleton {
     readonly property color mainFg: text
     readonly property color mainBr: green
     readonly property color hoverBg: base
+    // Bar and its hover cards: same see-through as kitty (background_opacity 0.85).
+    readonly property color barBg: Qt.rgba(crust.r, crust.g, crust.b, 0.85)
+    readonly property color popupBg: Qt.rgba(crust.r, crust.g, crust.b, 0.85)
 
     // Icons all sit on one green ramp: lit when the thing is on, dim when it
     // is off. Only a real alert breaks out of green (warn -> crit).
@@ -54,6 +57,9 @@ Singleton {
     readonly property int groupSpacing: 22
     // Gap popups (notifications, OSD) keep from the screen edge.
     readonly property int marginSide: 12
+
+    // Space between the bar and a segment's card / tooltip.
+    readonly property int popupGap: 12
 
     // Underline that marks the active tab.
     readonly property int underline: 2

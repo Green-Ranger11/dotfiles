@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // CPU / memory / temperature, polled from procfs on one timer.
-// Same 10s interval waybar used.
+// Every 3s (waybar used 10s; too laggy for a load readout).
 Singleton {
     id: root
 
@@ -18,6 +18,17 @@ Singleton {
     // Command that runs this shell, for IPC to it from widgets and pickers:
     // Quickshell's qs on Linux, Laumei on macOS.
     readonly property string shellCommand: Qt.platform.os === "osx" ? "laumei" : "qs"
+
+    // The bar segment whose card was clicked open, or null. One at a time:
+    // clicking another segment moves it there. Closes on a click anywhere
+    // else unless pinLocked (the card's pin button) is set.
+    property var openSeg: null
+    property bool pinLocked: false
+    function closeCard() { openSeg = null; pinLocked = false; }
+    // Where the open card sits (screen + rect in that screen's coordinates),
+    // so shell.qml's click catcher can leave a hole for it.
+    property var openScreen: null
+    property rect openRect: Qt.rect(0, 0, 0, 0)
 
     property var lastStat: null
 
@@ -63,7 +74,7 @@ Singleton {
 
     Timer {
         running: true
-        interval: 10000
+        interval: 3000
         repeat: true
         triggeredOnStart: true
         onTriggered: root.sample()

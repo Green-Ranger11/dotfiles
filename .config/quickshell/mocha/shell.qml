@@ -36,6 +36,46 @@ ShellRoot {
     PowerPicker {}
     BitwardenPicker {}
 
+    // Click catcher: while a bar card is open (not pinned), an invisible
+    // layer over each screen closes it on any click outside the card. The
+    // bar strip and the card itself are cut out of its input region.
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: catcher
+            required property var modelData
+            screen: modelData
+            visible: Sys.openSeg !== null && !Sys.pinLocked
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "quickshell-dismiss"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            color: "transparent"
+
+            readonly property bool here: Sys.openScreen === modelData
+            Item {
+                id: hole
+                x: catcher.here ? Sys.openRect.x : 0
+                y: catcher.here ? Sys.openRect.y : 0
+                width: catcher.here ? Sys.openRect.width : 0
+                height: catcher.here ? Sys.openRect.height : 0
+            }
+            Item { id: below; y: Theme.barHeight; width: catcher.width; height: Math.max(0, catcher.height - Theme.barHeight) }
+            mask: Region {
+                item: below
+                Region { item: hole; intersection: Intersection.Subtract }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: Sys.closeCard()
+            }
+        }
+    }
+
     Variants {
         // One bar per monitor, rebuilt on hotplug (the external monitor moves
         // between the Philips at work and the AOC at home).
@@ -48,7 +88,7 @@ ShellRoot {
             // Docked: flush to the top edge, full width, no gaps.
             anchors { top: true; left: true; right: true }
             implicitHeight: Theme.barHeight
-            color: Theme.mainBg
+            color: Theme.barBg
             WlrLayershell.namespace: "quickshell-bar"
 
             // Thin accent line along the bottom edge, so the bar still reads as
@@ -68,8 +108,7 @@ ShellRoot {
                 spacing: Theme.groupSpacing
 
                 User {}
-                Workspaces {}
-                WindowCount {}
+                Workspaces { screen: modelData }
             }
 
             RowLayout {
@@ -79,9 +118,10 @@ ShellRoot {
 
                 RowLayout {
                     spacing: Theme.spacing
-                    Temperature {}
-                    Memory {}
                     Cpu {}
+                    Gpu {}
+                    Memory {}
+                    Fans {}
                 }
 
                 Distro {}

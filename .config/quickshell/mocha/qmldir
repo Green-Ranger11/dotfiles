@@ -7,3 +7,6 @@ Segment 1.0 Segment.qml
 Divider 1.0 Divider.qml
 Stat 1.0 Stat.qml
 PowerAuto 1.0 PowerAuto.qml
+singleton Hw 1.0 Hw.qml
+HoverCard 1.0 HoverCard.qml
+Calendar 1.0 Calendar.qml

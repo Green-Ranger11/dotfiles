@@ -60,6 +60,14 @@ Stat {
     value: busy ? (connected || state === "deactivating" ? "…" : "VPN…") : connected ? "VPN" : ""
     valueColor: Theme.accent
 
+    clickHint: "click: " + (connected ? "disconnect" : "connect")
+    detailsTitle: "VPN"
+    details: [
+        { k: "State", v: busy ? "switching\u2026" : connected ? "connected" : "off", c: connected ? Theme.accent : Theme.subtext0 },
+        { k: "Tunnel", v: Hw.vpnIf.length ? `${Hw.vpnIf[0]}  \u00b7  ${Hw.vpnIf[1]}` : "\u2014" },
+        { k: "Service", v: "openfortivpn" },
+    ]
+
     onClicked: {
         toggle.command = ["sh", vpn.script, "toggle"];
         toggle.running = true;

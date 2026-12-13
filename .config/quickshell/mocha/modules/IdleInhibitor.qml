@@ -21,5 +21,12 @@ Stat {
     iconColor: lockHeld ? Theme.iconOn : Theme.iconDim
     active: lockHeld
 
+    clickHint: "click: toggle"
+    detailsTitle: "Idle inhibitor"
+    details: [
+        { k: "State", v: lockHeld ? "on" : "off", c: lockHeld ? Theme.accent : Theme.subtext0 },
+        { k: "Effect", v: lockHeld ? "screen stays awake" : "locks / sleeps when idle" },
+    ]
+
     onClicked: holder.running = !holder.running
 }

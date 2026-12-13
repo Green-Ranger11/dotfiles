@@ -14,6 +14,11 @@ Singleton {
             output: "eDP-2", res: "1920x1080", acHz: 165,
             panel: "amdgpu_bl2", kbd: "",
             tempHwmon: "k10temp" // no thermal zones on this board
+        },
+        "alesana-stealth": { // MSI Stealth GS77 12UHS (Intel iGPU + RTX 3080 Ti)
+            output: "eDP-1", res: "2560x1440", acHz: 240,
+            panel: "intel_backlight", kbd: "", // SteelSeries KLC RGB is USB
+            tempHwmon: "coretemp" // thermal_zone0 is acpitz, not the CPU
         }
     })
     readonly property var rog: ({

@@ -42,6 +42,9 @@ LINUX_HYPR_PACKAGES=(
     grim slurp swappy wl-clipboard cliphist
     brightnessctl pavucontrol wireplumber
     networkmanager kdeconnect
+    openfortivpn # VPN bar module + network picker tunnels (~/.config/scripts/vpn.sh)
+    bluez bluez-utils # Bluetooth module/picker (needs bluetooth.service enabled)
+    libnotify pinentry libsecret # notify-send; rbw-pinentry-keyring (pinentry-qt + secret-tool)
     xdg-terminal-exec # Terminal=true apps open in kitty (~/.config/xdg-terminals.list)
     rbw # backs the Quickshell Bitwarden picker
     # File manager: Thunar + gvfs (trash, mounts, sftp), tumbler/ffmpegthumbnailer
@@ -78,7 +81,15 @@ LINUX_AUR_PACKAGES=(
     # LINUX_HYPR_PACKAGES, where pacman aborted that whole transaction on
     # "target not found", so NONE of the Hyprland packages installed -- and
     # `2>/dev/null || true` hid the failure. Keep ROG tooling in this array.
-    asusctl # ROG laptop: asusd daemon + led-mode keybinds
+    # asusctl is appended in install_arch only on ASUS hardware.
+    herdr-bin # agent multiplexer (config in ~/.config/herdr)
+)
+
+# Gaming (needs [multilib]). hypr/env.lua sets MANGOHUD=1 session-wide.
+# lib32 Vulkan/GL drivers are added per GPU vendor in install_arch, so pacman
+# never has to guess a provider under --noconfirm.
+LINUX_GAMING_PACKAGES=(
+    steam gamemode lib32-gamemode mangohud lib32-mangohud
 )
 
 # macOS Homebrew formulas (cross-platform tools)
@@ -129,6 +140,23 @@ install_arch() {
 
     print_status "Installing fonts..."
     sudo pacman -S --needed --noconfirm "${LINUX_FONT_PACKAGES[@]}" 2>/dev/null || true
+
+    if grep -q '^\[multilib\]' /etc/pacman.conf; then
+        gpus=$(lspci -nn | grep -E 'VGA|3D|Display')
+        grep -q '\[8086:' <<<"$gpus" && LINUX_GAMING_PACKAGES+=(lib32-vulkan-intel lib32-mesa)
+        grep -q '\[1002:' <<<"$gpus" && LINUX_GAMING_PACKAGES+=(lib32-vulkan-radeon lib32-mesa)
+        grep -q '\[10de:' <<<"$gpus" && LINUX_GAMING_PACKAGES+=(lib32-nvidia-utils nvidia-prime)
+        print_status "Installing gaming (Steam, gamemode, MangoHud)..."
+        sudo pacman -S --needed --noconfirm "${LINUX_GAMING_PACKAGES[@]}" 2>/dev/null || true
+    else
+        print_warning "Skipped Steam: enable [multilib] in /etc/pacman.conf first."
+    fi
+
+    # ROG laptop: asusd daemon + led-mode keybinds. Useless (and asusd noisy)
+    # anywhere else, e.g. the MSI Stealth.
+    if grep -qi asus /sys/class/dmi/id/sys_vendor 2>/dev/null; then
+        LINUX_AUR_PACKAGES+=(asusctl)
+    fi
 
     if [[ -n "$AUR_HELPER" ]]; then
         print_status "Installing AUR packages with $AUR_HELPER..."
@@ -255,8 +283,7 @@ main() {
     echo "  1. Set zsh as default shell: chsh -s \$(which zsh)"
     echo "  2. Log out and back in for shell changes to take effect"
     echo "  3. Start a new terminal session"
-    echo "  4. herdr (agent multiplexer, config in ~/.config/herdr):"
-    echo "       curl -fsSL https://herdr.dev/install.sh | sh"
+    echo "  4. herdr (agent multiplexer, herdr-bin from the AUR on Arch):"
     echo "       herdr integration install claude"
     echo "  5. Icon theme (Breeze-Dark-Green: sharp Breeze icons, green folders;"
     echo "     set in kdeglobals/qt*ct/gtk):"

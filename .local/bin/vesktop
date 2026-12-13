@@ -8,9 +8,21 @@
 #    (every later open hung in D state). Discord doesn't need the dGPU; never
 #    give it one. Both the env overrides and --disable-gpu are needed: either
 #    alone still touches the dGPU.
-exec env LIBVA_DRIVER_NAME=radeonsi \
+# The iGPU differs per laptop (AMD on the ROG/Legion, Intel on the Stealth),
+# so pick the VA-API and Vulkan drivers from the boot VGA device's vendor.
+igpu=amd
+for v in /sys/bus/pci/devices/*/boot_vga; do
+    [ "$(cat "$v" 2>/dev/null)" = 1 ] || continue
+    [ "$(cat "${v%/boot_vga}/vendor")" = 0x8086 ] && igpu=intel
+done
+if [ "$igpu" = intel ]; then
+    va=iHD vk=/usr/share/vulkan/icd.d/intel_icd.x86_64.json
+else
+    va=radeonsi vk=/usr/share/vulkan/icd.d/radeon_icd.json
+fi
+exec env LIBVA_DRIVER_NAME=$va \
     __GLX_VENDOR_LIBRARY_NAME=mesa \
     __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json \
-    VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json \
+    VK_DRIVER_FILES=$vk \
     GBM_BACKEND= \
     /usr/bin/vesktop --disable-gpu "$@"

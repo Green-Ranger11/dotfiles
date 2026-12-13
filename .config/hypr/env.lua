@@ -11,10 +11,15 @@ hl.env("PATH", os.getenv("HOME") .. "/.local/bin:" .. (os.getenv("PATH") or "/us
 hl.env("XCURSOR_SIZE", "24")
 
 -- NVIDIA
-hl.env("LIBVA_DRIVER_NAME", "nvidia")
-hl.env("NVD_BACKEND", "direct")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-hl.env("GBM_BACKEND", "nvidia-drm")
+-- Not on the Stealth: its eDP hangs off the Intel iGPU, and NVIDIA as the
+-- session-wide GL/VA-API/GBM default keeps the RTX 3080 Ti awake (no runtime
+-- suspend) and pushes every app's rendering across PCIe. Use prime-run there.
+if require("machine").nvidiaSession then
+    hl.env("LIBVA_DRIVER_NAME", "nvidia")
+    hl.env("NVD_BACKEND", "direct")
+    hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+    hl.env("GBM_BACKEND", "nvidia-drm")
+end
 -- WLR_NO_HARDWARE_CURSORS removed: it is a wlroots variable, and Hyprland no
 -- longer uses wlroots -- 0.55.4 ignores it entirely. Cursor behaviour is set
 -- via the cursor block in appearance.lua.

@@ -2,6 +2,7 @@
 -- See https://wiki.hypr.land/Configuring/Basics/Binds/
 
 local mainMod = "SUPER"
+local machine = require("machine")
 
 -- Yazi float (Super+Shift+E): 60% of the active monitor, never below the
 -- old fixed 1600x900 (so the laptop panel is unchanged), never above 90%.
@@ -34,8 +35,9 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd(QS .. "clipboard toggle"))
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(QS .. "bluetooth toggle"))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(QS .. "network toggle"))
 hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd(QS .. "power toggle"))
--- herdr agent cockpit (absolute path: Hyprland's exec PATH lacks ~/.local/bin)
-hl.bind(mainMod .. " + SHIFT + RETURN", hl.dsp.exec_cmd("kitty --class herdr -e $HOME/.local/bin/herdr"))
+-- herdr agent cockpit. herdr-bin (AUR) puts it in /usr/bin; older curl
+-- installs in ~/.local/bin are on PATH too (env.lua).
+hl.bind(mainMod .. " + SHIFT + RETURN", hl.dsp.exec_cmd("kitty --class herdr -e herdr"))
 
 -- Window management
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
@@ -77,13 +79,17 @@ hl.bind(mainMod .. " + S", scratch)
 -- Hardware controls
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("brightnessctl s +5%"))
 hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("brightnessctl s 5%-"))
-hl.bind(mainMod .. " + SHIFT + K", hl.dsp.exec_cmd("asusctl aura effect --next-mode"))
 
 -- Fn keys
 hl.bind("XF86AudioMute",          hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
-hl.bind("XF86KbdBrightnessDown",  hl.dsp.exec_cmd("brightnessctl -d asus::kbd_backlight s 1-"),  { locked = true })
-hl.bind("XF86KbdBrightnessUp",    hl.dsp.exec_cmd("brightnessctl -d asus::kbd_backlight s +1"),  { locked = true })
-hl.bind("XF86Launch3",            hl.dsp.exec_cmd("asusctl aura effect --next-mode"),            { locked = true })
+-- ASUS keyboard backlight / Aura. The MSI Stealth's SteelSeries keyboard
+-- handles its own Fn brightness keys in firmware, so nothing to bind there.
+if machine.asus then
+    hl.bind(mainMod .. " + SHIFT + K", hl.dsp.exec_cmd("asusctl aura effect --next-mode"))
+    hl.bind("XF86KbdBrightnessDown",  hl.dsp.exec_cmd("brightnessctl -d asus::kbd_backlight s 1-"),  { locked = true })
+    hl.bind("XF86KbdBrightnessUp",    hl.dsp.exec_cmd("brightnessctl -d asus::kbd_backlight s +1"),  { locked = true })
+    hl.bind("XF86Launch3",            hl.dsp.exec_cmd("asusctl aura effect --next-mode"),            { locked = true })
+end
 hl.bind("XF86MonBrightnessDown",  hl.dsp.exec_cmd("brightnessctl s 5%-"), { repeating = true })
 hl.bind("XF86MonBrightnessUp",    hl.dsp.exec_cmd("brightnessctl s +5%"), { repeating = true })
 
@@ -93,7 +99,7 @@ hl.bind("XF86MonBrightnessUp",    hl.dsp.exec_cmd("brightnessctl s +5%"), { repe
 local touchpadEnabled = true
 local function toggleTouchpad()
     touchpadEnabled = not touchpadEnabled
-    hl.device({ name = "asuf1204:00-2808:0201-touchpad", enabled = touchpadEnabled })
+    hl.device({ name = machine.touchpad, enabled = touchpadEnabled })
     hl.exec_cmd('notify-send -a "Touchpad" -t 2000 "Touchpad" "' .. (touchpadEnabled and "Enabled" or "Disabled") .. '"')
 end
 hl.bind("XF86TouchpadToggle", toggleTouchpad, { locked = true })
@@ -106,7 +112,9 @@ hl.bind("XF86RFKill", hl.dsp.exec_cmd("rfkill toggle all"),  { locked = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),   { repeating = true })
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"),   { repeating = true })
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
-hl.bind("XF86Launch1",          hl.dsp.exec_cmd("rog-control-center"),                           { locked = true })
+if machine.asus then
+    hl.bind("XF86Launch1",      hl.dsp.exec_cmd("rog-control-center"),                           { locked = true })
+end
 
 -- Screenshots (each command shared by its PRINT-key and letter-key binds)
 local shotFull = [[grim -o "$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')" ~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png && notify-send -a "Screenshot" "Screenshot saved" "Saved to Pictures/Screenshots"]]

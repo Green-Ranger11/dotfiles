@@ -35,6 +35,11 @@
         --rig-toolbar-opacity: 70%;
     }
 
+    /* Firefox 162 paints the toolbox colour on the whole window body too, so
+       the toolbars got it twice (70% over 70% = ~91%, reads as solid).
+       Clear the body; #navigator-toolbox keeps the one translucent layer. */
+    body,
+    body:-moz-window-inactive,
     #main-window,
     #browser,
     #tabbrowser-tabbox,

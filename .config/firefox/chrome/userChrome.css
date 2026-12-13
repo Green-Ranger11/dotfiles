@@ -135,3 +135,16 @@ panel {
    takes the button layout from the desktop portal (GTK button-layout), which
    Plasma writes into dconf -- so a machine that ever ran Plasma grew buttons. */
 .titlebar-buttonbox-container { display: none !important; }
+
+/* ---- Dense panels (any theme) -------------------------------------------- */
+
+/* Compact density (user.js) suits the 1080p/1200p laptops, but at a fractional
+ * scale (the Stealth's 17" 1440p panel at 1.25) its 28px tabs and 6px padding
+ * read tiny -- pinned tabs, icon + padding only, worst of all. Back to
+ * normal-density tab height and roomier padding there; 1.0x machines unchanged. */
+@media (min-resolution: 1.2dppx) {
+    :root[uidensity="compact"] {
+        --tab-min-height: 36px !important;
+        --tab-padding-inline: 10px !important;
+    }
+}

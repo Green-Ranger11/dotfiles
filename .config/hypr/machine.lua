@@ -19,6 +19,10 @@ local machines = {
         nvidiaSession = false,
         asus          = false,
         touchpad      = "elan0304:00-04f3:3208-touchpad",
+        -- 17" 2560x1440: 1.25 is the nearest clean scale to "a bit bigger"
+        -- (2048x1152 logical). 1.2 doesn't divide 2560 evenly; Hyprland
+        -- rejects it. Keep in sync with Machine.qml's scale.
+        panel         = { output = "eDP-1", scale = 1.25 },
     },
 }
 
@@ -26,6 +30,7 @@ local rog = {
     nvidiaSession = true,
     asus          = true,
     touchpad      = "asuf1204:00-2808:0201-touchpad",
+    panel         = nil, -- catch-all monitor rule (scale 1) covers it
 }
 
 local host = hostname()

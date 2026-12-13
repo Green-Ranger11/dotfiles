@@ -24,6 +24,13 @@ end
 -- longer uses wlroots -- 0.55.4 ignores it entirely. Cursor behaviour is set
 -- via the cursor block in appearance.lua.
 
+-- Fractional panel scale (machine.lua) with xwayland force_zero_scaling:
+-- Steam's UI is XWayland, so scale it itself instead of rendering tiny.
+local panel = require("machine").panel
+if panel and panel.scale ~= 1 then
+    hl.env("STEAM_FORCE_DESKTOPUI_SCALING", tostring(panel.scale))
+end
+
 -- Wayland
 hl.env("XDG_SESSION_TYPE", "wayland")
 

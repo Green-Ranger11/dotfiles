@@ -20,6 +20,11 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("qs -p $HOME/.config/quickshell/mocha & hyprpaper & kdeconnect-indicator")
     hl.exec_cmd("wl-paste --watch cliphist store")
 
+    -- Unlock Bitwarden at login. Silent: rbw-pinentry-keyring answers the
+    -- master-password prompt from the login keyring (unlocked by PAM at
+    -- sign-in). After lock_timeout the picker re-unlocks the same way.
+    hl.exec_cmd("rbw unlock")
+
     -- KDE Connect (binaries not installed yet -- kept for when kdeconnect lands)
     hl.exec_cmd("/usr/lib/kdeconnectd&!")
     hl.exec_cmd("/usr/bin/indicator-kdeconnect&!")

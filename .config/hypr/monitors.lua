@@ -8,6 +8,23 @@ hl.monitor({
     scale    = 1,
 })
 
+-- Laptop panel scale, per machine (hypr/machine.lua). Quickshell's PowerAuto
+-- re-applies this rule with the battery/AC refresh rate, using Machine.qml's
+-- scale, so the two must agree.
+local machine = require("machine")
+if machine.panel then
+    hl.monitor({
+        output   = machine.panel.output,
+        mode     = "preferred",
+        position = "auto",
+        scale    = machine.panel.scale,
+    })
+    -- Fractional scale: let XWayland apps (Steam, games) render at native
+    -- resolution instead of being upscaled blurry. Games then run at the
+    -- panel's real 2560x1440; Steam's own UI is scaled via env.lua.
+    hl.config({ xwayland = { force_zero_scaling = true } })
+end
+
 -- Bind by description, not connector name: this panel enumerates as DP-1 or
 -- DP-2 depending on the replug. The old `DP-2` rule matched nothing, so the
 -- monitor fell through to the catch-all above and ran at 59.97Hz instead of

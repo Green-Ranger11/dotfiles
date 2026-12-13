@@ -1,0 +1,13 @@
+// REFERENCE COPY of /etc/polkit-1/rules.d/50-openfortivpn.rules
+// (installed by ~/.config/scripts/vpn-setup).
+// Lets wheel start/stop/restart openfortivpn@<name>.service without a
+// password, so the Quickshell VPN toggle works. Nothing else is allowed.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        subject.isInGroup("wheel") &&
+        /^openfortivpn@[A-Za-z0-9_-]+\.service$/.test(action.lookup("unit") || "")) {
+        var verb = action.lookup("verb");
+        if (verb == "start" || verb == "stop" || verb == "restart")
+            return polkit.Result.YES;
+    }
+});

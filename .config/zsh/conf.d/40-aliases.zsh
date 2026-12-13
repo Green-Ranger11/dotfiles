@@ -35,8 +35,8 @@ else
     alias ntc="nmtui-connect"
     alias b="sudo bandwhich"
     # Toggles openfortivpn@vodafone via systemd (config in /etc/openfortivpn/,
-    # passwordless thanks to polkit rule). Same toggle as waybar / Super+Shift+W.
-    alias vpnvoda='sh ~/.config/waybar/scripts/vpn.sh toggle'
+    # passwordless thanks to polkit rule). Same toggle as the bar VPN icon / Super+Shift+N.
+    alias vpnvoda='sh ~/.config/scripts/vpn.sh toggle'
 fi
 
 # Work aliases (SSH/SFTP hosts) - kept out of the public repo

@@ -19,7 +19,7 @@ Scope {
         PowerProfiles.profile = bat ? PowerProfile.PowerSaver
             : PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance : PowerProfile.Balanced;
         // Same fields as the catch-all rule in hypr/monitors.lua, mode only.
-        hypr.command = ["hyprctl", "eval", `hl.monitor({ output = "${Machine.output}", mode = "${Machine.res}@${bat ? 60 : Machine.acHz}", position = "auto", scale = 1 })`];
+        hypr.command = ["hyprctl", "eval", `hl.monitor({ output = "${Machine.output}", mode = "${Machine.res}@${bat ? 60 : Machine.acHz}", position = "auto", scale = ${Machine.scale} })`];
         hypr.running = true;
 
         // MSI EC shift mode (msi-ec; writable via ~/.config/msi-ec). Eco caps

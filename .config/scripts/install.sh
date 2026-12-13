@@ -54,6 +54,14 @@ LINUX_HYPR_PACKAGES=(
     zathura zathura-pdf-mupdf # default PDF viewer (see mimeapps.list)
 )
 
+# Desktop apps (official repos). Steam is under gaming, vesktop-bin and
+# herdr-bin under AUR.
+LINUX_APP_PACKAGES=(
+    firefox # browser; ~/.config/scripts/firefox-link links the theme in
+    speech-dispatcher # Firefox text-to-speech (else it nags on every start)
+    qbittorrent # torrents; hypr/windowrules.lua gives it kitty's opacity
+)
+
 # KDE bits — kded services (see hypr/autostart.lua) plus Qt app niceties.
 LINUX_KDE_PACKAGES=(
     kded kio polkit
@@ -132,6 +140,9 @@ install_arch() {
 
     print_status "Installing Hyprland desktop..."
     sudo pacman -S --needed --noconfirm "${LINUX_HYPR_PACKAGES[@]}" 2>/dev/null || true
+
+    print_status "Installing desktop apps (Firefox, qBittorrent)..."
+    sudo pacman -S --needed --noconfirm "${LINUX_APP_PACKAGES[@]}" 2>/dev/null || true
 
     print_status "Installing KDE bits (kded watcher, Breeze, polkit-kde)..."
     sudo pacman -S --needed --noconfirm "${LINUX_KDE_PACKAGES[@]}" 2>/dev/null || true
@@ -286,7 +297,9 @@ main() {
     echo "  3. Start a new terminal session"
     echo "  4. herdr (agent multiplexer, herdr-bin from the AUR on Arch):"
     echo "       herdr integration install claude"
-    echo "  5. Icon theme (Breeze-Dark-Green: sharp Breeze icons, green folders;"
+    echo "  5. Firefox theme (userChrome.css, user.js), once Firefox has run once:"
+    echo "       ~/.config/scripts/firefox-link"
+    echo "  6. Icon theme (Breeze-Dark-Green: sharp Breeze icons, green folders;"
     echo "     set in kdeglobals/qt*ct/gtk):"
     echo "       ~/.config/scripts/breeze-green.sh"
     echo "       gsettings set org.gnome.desktop.interface icon-theme 'Breeze-Dark-Green'"

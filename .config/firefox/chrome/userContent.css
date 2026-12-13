@@ -1,0 +1,23 @@
+/* Firefox's own pages in the kitty look (see userChrome.css). New tab, home
+ * and blank pages: crust at 70% opacity (a bit more see-through than kitty), so the transparent window
+ * (Linux) shows Hyprland's blur through them. On macOS the window is opaque,
+ * so this just reads as crust. Websites are untouched. */
+
+@-moz-document url("about:newtab"), url("about:home"), url("about:blank"), url("about:privatebrowsing") {
+    :root {
+        --newtab-background-color: rgb(17 17 27 / 0.7) !important;
+        --newtab-background-color-secondary: rgb(30 30 46 / 0.6) !important;
+    }
+
+    html,
+    body {
+        background: rgb(17 17 27 / 0.7) !important;
+    }
+
+    /* The page's wrappers paint the background again over body. */
+    .activity-stream,
+    .outer-wrapper,
+    main {
+        background: transparent !important;
+    }
+}

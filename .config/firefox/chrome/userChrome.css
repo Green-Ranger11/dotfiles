@@ -24,6 +24,28 @@
     --rig-toolbar-opacity: 100%;
 }
 
+/* Linux: translucent like kitty (background_opacity 0.85), with Hyprland's
+ * blur behind. Wayland windows have real alpha, unlike macOS's opaque window
+ * (see above), so only here. The page area is see-through too
+ * (browser.tabs.allow_transparent_browser in user.js); sites that paint
+ * their own background stay as they are, new tab / blank pages use
+ * userContent.css. */
+@media (-moz-platform: linux) {
+    :root {
+        --rig-toolbar-opacity: 70%;
+    }
+
+    #main-window,
+    #browser,
+    #tabbrowser-tabbox,
+    #tabbrowser-tabpanels,
+    .browserContainer,
+    .browserStack,
+    browser[type="content"] {
+        background: transparent !important;
+    }
+}
+
 /* ---- Colours (default theme only) ---------------------------------------- */
 
 :root:not([lwtheme]) {

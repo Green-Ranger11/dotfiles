@@ -1,0 +1,17 @@
+#!/bin/sh
+# GameMode hook (~/.config/gamemode.ini): `game-power start` while a game runs,
+# `game-power end` after. MSI laptops (msi-ec) only; no-op elsewhere.
+#   start: max fans + EC "turbo". In comfort mode the GPU's thermal target is
+#          75 C and past it the driver drops to ~585 MHz; turbo raises it to
+#          87 C and the GPU power limit to ~105 W.
+#   end:   fans back to auto, and the shift mode PowerAuto (quickshell) would
+#          pick: comfort on AC, eco on battery.
+d=/sys/devices/platform/msi-ec
+[ -w $d/cooler_boost ] || exit 0
+case $1 in
+    start) echo on > $d/cooler_boost; echo turbo > $d/shift_mode ;;
+    end)
+        echo off > $d/cooler_boost
+        if grep -qx 1 /sys/class/power_supply/AC*/online /sys/class/power_supply/ADP*/online 2>/dev/null
+        then echo comfort; else echo eco; fi > $d/shift_mode ;;
+esac

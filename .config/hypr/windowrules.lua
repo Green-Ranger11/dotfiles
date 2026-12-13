@@ -18,6 +18,12 @@ hl.window_rule({ name = "poe-tag-title", match = { title = "Path of Exile" },   
 hl.window_rule({ name = "poe-tag-class", match = { class = "steam_app_238960" },  tag = "+poe" })
 hl.window_rule({ name = "poe-float",     match = { tag = "poe" },                 float = true })
 
+-- Path of Exile 2 - always tiled. Separate tag so the PoE1 float rule above
+-- never catches it (title "Path of Exile 2", Proton class steam_app_2694490).
+hl.window_rule({ name = "poe2-tag-title", match = { title = "^(Path of Exile 2)$" },   tag = "+poe2" })
+hl.window_rule({ name = "poe2-tag-class", match = { class = "^(steam_app_2694490)$" }, tag = "+poe2" })
+hl.window_rule({ name = "poe2-tile",      match = { tag = "poe2" },                    tile = true })
+
 -- Wakfu
 hl.window_rule({ name = "wak-tag",  match = { title = "WAKFU" }, tag = "+wak" })
 hl.window_rule({ name = "wak-tile", match = { tag = "wak" },     tile = true, workspace = "5" })
@@ -57,3 +63,6 @@ hl.window_rule({
 
 -- qBittorrent: match kitty's background_opacity 0.85
 hl.window_rule({ name = "qbit-opacity", match = { class = "^(org\\.qbittorrent\\.qBittorrent)$" }, opacity = "0.85" })
+
+-- Quickshell bar: blur what's behind its 85% background, like kitty's.
+hl.layer_rule({ name = "qs-bar-blur", match = { namespace = "^(quickshell-bar)$" }, blur = true })

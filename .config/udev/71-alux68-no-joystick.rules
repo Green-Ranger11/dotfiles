@@ -1,0 +1,8 @@
+# ALUX68 PLUS keyboard (3151:502d) exposes a gamepad interface (hall-effect
+# "gamepad mode"). Games see it as a controller and switch to controller UI
+# (PoE2). Strip the joystick tag and lock the node so games ignore it.
+# Must sort after 60-input-id.rules (sets ID_INPUT_JOYSTICK) and before
+# 73-seat-late.rules (turns the uaccess tag into a user ACL).
+# Install: sudo install -m644 ~/.config/udev/71-alux68-no-joystick.rules /etc/udev/rules.d/
+#          sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=input
+SUBSYSTEM=="input", ATTRS{idVendor}=="3151", ATTRS{idProduct}=="502d", ENV{ID_INPUT_JOYSTICK}=="1", ENV{ID_INPUT_JOYSTICK}="", TAG-="uaccess", MODE="0600", OWNER="root"

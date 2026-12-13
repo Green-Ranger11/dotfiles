@@ -14,6 +14,12 @@ hl.window_rule({ name = "ws-steam-boot", match = { class = "^$", title = "^(Stea
 -- silent: launching a game should take you to it. Games whose class is the
 -- exe name instead (BG3 below) need their own rule.
 hl.window_rule({ name = "ws-steam-games", match = { class = "^(steam_app_[0-9]+)$" },        workspace = "4" })
+-- Proton helper windows, gamescope-wrapped games and Steam's web helper
+-- popups also belong with the games. steam_app_default = Proton games that
+-- never set an appid class.
+hl.window_rule({ name = "ws-steam-misc",  match = { class = "^(steam_app_default|steam_proton|steamwebhelper|gamescope)$" }, workspace = "4" })
+-- Anything that declares itself a game via the content-type protocol.
+hl.window_rule({ name = "ws-game-content", match = { content = "game" },                     workspace = "4" })
 -- Scratchpad: a kitty running nvim on ~/Documents/scratch.md lives in the
 -- "scratch" special workspace, toggled over everything with Super+S
 -- (keybinds.lua). Not silent: the first launch should show it.

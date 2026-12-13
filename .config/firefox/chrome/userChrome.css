@@ -130,3 +130,8 @@ menupopup,
 panel {
     --panel-border-radius: 2px !important;
 }
+
+/* No minimize/maximize/close: Hyprland manages windows. Firefox otherwise
+   takes the button layout from the desktop portal (GTK button-layout), which
+   Plasma writes into dconf -- so a machine that ever ran Plasma grew buttons. */
+.titlebar-buttonbox-container { display: none !important; }

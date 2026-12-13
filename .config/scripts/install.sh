@@ -83,6 +83,7 @@ LINUX_AUR_PACKAGES=(
     # `2>/dev/null || true` hid the failure. Keep ROG tooling in this array.
     # asusctl is appended in install_arch only on ASUS hardware.
     herdr-bin # agent multiplexer (config in ~/.config/herdr)
+    vesktop-bin # Discord client; ~/.local/bin/vesktop keeps it off the dGPU
 )
 
 # Gaming (needs [multilib]). hypr/env.lua sets MANGOHUD=1 session-wide.

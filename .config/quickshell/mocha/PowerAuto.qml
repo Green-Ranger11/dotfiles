@@ -22,6 +22,12 @@ Scope {
         hypr.command = ["hyprctl", "eval", `hl.monitor({ output = "${Machine.output}", mode = "${Machine.res}@${bat ? 60 : Machine.acHz}", position = "auto", scale = 1 })`];
         hypr.running = true;
 
+        // MSI EC shift mode (msi-ec; writable via ~/.config/msi-ec). Eco caps
+        // CPU/GPU power on battery; comfort is the EC's balanced default.
+        // No-op on machines without msi-ec or before the setup service ran.
+        ec.command = ["sh", "-c", `f=/sys/devices/platform/msi-ec/shift_mode; [ -w $f ] && echo ${bat ? "eco" : "comfort"} > $f || true`];
+        ec.running = true;
+
         // Backlights: save on unplug, restore on plug-in (brightnessctl keeps
         // the saved state in $XDG_RUNTIME_DIR). At startup only dim, never
         // save: a shell reload on battery would otherwise save the dimmed
@@ -55,5 +61,6 @@ Scope {
     }
 
     Process { id: hypr }
+    Process { id: ec }
     Process { id: light }
 }

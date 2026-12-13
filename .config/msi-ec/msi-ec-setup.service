@@ -1,0 +1,23 @@
+# MSI EC setup (msi-ec-dkms-git; the in-kernel msi_ec rejects newer firmware
+# like the Stealth GS77's 17P1EMS1.106). REFERENCE COPY -- install once:
+#
+#   sudo cp ~/.config/msi-ec/msi-ec-setup.service /etc/systemd/system/
+#   sudo systemctl enable --now msi-ec-setup
+#
+# - 80% battery charge limit (msi-ec writes it to the EC; reapplied each boot)
+# - wheel may write shift_mode / fan_mode / cooler_boost, so quickshell's
+#   PowerAuto can switch eco (battery) / comfort (AC) without root.
+# A oneshot after module loading rather than a udev rule: msi-ec registers
+# the battery hook late in its init, so a rule on the platform device can run
+# before charge_control_end_threshold exists.
+[Unit]
+Description=MSI EC: 80% charge limit, wheel-writable shift/fan mode
+After=systemd-modules-load.service
+ConditionPathExists=/sys/devices/platform/msi-ec/shift_mode
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'd=/sys/devices/platform/msi-ec; for f in shift_mode fan_mode cooler_boost; do chgrp wheel $$d/$$f && chmod g+w $$d/$$f; done; echo 80 > /sys/class/power_supply/BAT1/charge_control_end_threshold'
+
+[Install]
+WantedBy=multi-user.target

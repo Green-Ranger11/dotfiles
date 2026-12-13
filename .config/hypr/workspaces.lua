@@ -6,8 +6,14 @@ hl.window_rule({ name = "ws-kitty",   match = { class = "^(kitty)$" },          
 hl.window_rule({ name = "ws-firefox", match = { class = "^(firefox)$" },                     workspace = "3 silent" })
 hl.window_rule({ name = "ws-vesktop", match = { class = "^(vesktop|Vesktop|VencordDesktop)$" }, workspace = "1 silent" })
 -- Steam: main window + login/friends windows all use class "steam".
--- Game windows use class steam_app_<id> instead, so they need their own rules.
+-- While it bootstraps (first run, client updates) its window has an EMPTY
+-- class and is only identifiable by title, hence the second rule.
 hl.window_rule({ name = "ws-steam",   match = { class = "^(steam)$" },                       workspace = "4 silent" })
+hl.window_rule({ name = "ws-steam-boot", match = { class = "^$", title = "^(Steam|Steam setup|Steam - Updating)$" }, workspace = "4 silent" })
+-- Steam games (Proton and most native) use class steam_app_<appid>. Not
+-- silent: launching a game should take you to it. Games whose class is the
+-- exe name instead (BG3 below) need their own rule.
+hl.window_rule({ name = "ws-steam-games", match = { class = "^(steam_app_[0-9]+)$" },        workspace = "4" })
 -- Scratchpad: a kitty running nvim on ~/Documents/scratch.md lives in the
 -- "scratch" special workspace, toggled over everything with Super+S
 -- (keybinds.lua). Not silent: the first launch should show it.
@@ -28,6 +34,7 @@ hl.window_rule({ name = "bg3-confine", match = { class = "^(bg3|bg3_dx11)$" }, c
 -- The panel differs per laptop, so pick it by hostname (default: the ROG).
 local LAPTOP_PANELS = {
     battlestation = "BOE 0x0998", -- Lenovo Legion S7 15ACH6
+    ["alesana-stealth"] = "BOE 0x09F9", -- MSI Stealth GS77 12UHS
 }
 local function hostname()
     local f = io.open("/etc/hostname")

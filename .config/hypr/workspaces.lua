@@ -52,7 +52,18 @@ end
 local LAPTOP_PANEL = "desc:" .. (LAPTOP_PANELS[hostname()] or "Thermotrex Corporation TL140VDXP10")
 
 hl.workspace_rule({ workspace = "1", monitor = LAPTOP_PANEL, default = true })
-hl.workspace_rule({ workspace = "3", monitor = LAPTOP_PANEL })
+-- ws3 follows the AOC at home (see EXTERNALS below); the panel otherwise.
+-- Decided at config load so a reaped-then-recreated ws3 lands on the right
+-- screen; place_external_workspace re-applies it on hotplug.
+local function monitor_present(desc)
+    local ok, mons = pcall(hl.get_monitors)
+    if not ok or not mons then return false end
+    for _, m in ipairs(mons) do
+        if m.description:find(desc, 1, true) then return true end
+    end
+    return false
+end
+hl.workspace_rule({ workspace = "3", monitor = monitor_present("AOC 27G1G4") and "desc:AOC 27G1G4" or LAPTOP_PANEL })
 hl.workspace_rule({ workspace = "4", monitor = LAPTOP_PANEL })
 
 -- Workspace 2 on external monitor (Philips ultrawide)
@@ -67,16 +78,35 @@ hl.workspace_rule({ workspace = "2", monitor = "desc:Philips Consumer Electronic
 -- -- Philips at work, AOC at home -- at startup and on every hotplug.
 local LAPTOP_DESC = LAPTOP_PANEL:sub(#"desc:" + 1)
 
+-- Known desks first, each with the workspaces it takes. Docks/adapters can
+-- expose phantom sinks (e.g. a "Data Export Corporation EPDP" on the
+-- Stealth's NVIDIA DP-5) that would otherwise win by being listed first.
+local EXTERNALS = {
+    { desc = "AOC 27G1G4", workspaces = { "2", "3" } },                                  -- home
+    { desc = "Philips Consumer Electronics Company PHL 346B1C", workspaces = { "2" } }, -- work
+}
+
 local function place_external_workspace()
-    for _, m in ipairs(hl.get_monitors()) do
-        if not m.description:find(LAPTOP_DESC, 1, true) then
-            -- focus first: Hyprland reaps empty workspaces, so ws2 may not
-            -- exist yet and move alone fails with "Workspace not found".
-            hl.dispatch(hl.dsp.focus({ workspace = 2 }))
-            hl.dispatch(hl.dsp.workspace.move({ workspace = "2", monitor = m.name }))
-            return
+    local target, wss
+    for _, e in ipairs(EXTERNALS) do
+        for _, m in ipairs(hl.get_monitors()) do
+            if m.description:find(e.desc, 1, true) then target, wss = m.name, e.workspaces break end
+        end
+        if target then break end
+    end
+    if not target then
+        for _, m in ipairs(hl.get_monitors()) do
+            if not m.description:find(LAPTOP_DESC, 1, true) then target, wss = m.name, { "2" } break end
         end
     end
+    if not target then return end
+    for _, ws in ipairs(wss) do
+        -- focus first: Hyprland reaps empty workspaces, so the workspace may
+        -- not exist yet and move alone fails with "Workspace not found".
+        hl.dispatch(hl.dsp.focus({ workspace = tonumber(ws) }))
+        hl.dispatch(hl.dsp.workspace.move({ workspace = ws, monitor = target }))
+    end
+    hl.dispatch(hl.dsp.focus({ workspace = tonumber(wss[1]) }))
 end
 
 hl.on("hyprland.start", place_external_workspace)

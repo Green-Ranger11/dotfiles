@@ -44,7 +44,7 @@ LINUX_HYPR_PACKAGES=(
     networkmanager kdeconnect
     openfortivpn # VPN bar module + network picker tunnels (~/.config/scripts/vpn.sh)
     bluez bluez-utils # Bluetooth module/picker (needs bluetooth.service enabled)
-    libnotify pinentry libsecret # notify-send; rbw-pinentry-keyring (pinentry-qt + secret-tool)
+    libnotify pinentry libsecret gnome-keyring # notify-send; rbw-pinentry-keyring (pinentry-qt + secret-tool + login keyring unlocked by PAM)
     xdg-terminal-exec # Terminal=true apps open in kitty (~/.config/xdg-terminals.list)
     rbw # backs the Quickshell Bitwarden picker
     # File manager: Thunar + gvfs (trash, mounts, sftp), tumbler/ffmpegthumbnailer
@@ -297,6 +297,7 @@ main() {
     echo "  3. Start a new terminal session"
     echo "  4. herdr (agent multiplexer, herdr-bin from the AUR on Arch):"
     echo "       herdr integration install claude"
+    echo "       herdr plugin install -y lmilojevicc/herdr-splits.nvim  # ctrl+h/j/k/l pane nav"
     echo "  5. Firefox theme (userChrome.css, user.js), once Firefox has run once:"
     echo "       ~/.config/scripts/firefox-link"
     echo "  6. Icon theme (Breeze-Dark-Green: sharp Breeze icons, green folders;"

@@ -42,7 +42,8 @@ Singleton {
     readonly property var modeIcon: ({
         eco: "󰌪", comfort: "󰗑", turbo: "󱓞",   // msi-ec shift modes (md-leaf / scale_balance / rocket)
         saver: "󰌪", balanced: "󰗑", performance: "", // power profiles (cod-zap for performance)
-        boost: "󰜗", fan: "󱑲"                          // Cooler Boost (md-snowflake), md-fan outline
+        boost: "󰜗", fan: "󱑲",
+        quiet: "󰖔", max: "󰈐"                          // game profiles: md-weather-night, md-fan                          // Cooler Boost (md-snowflake), md-fan outline
     })
 
     // Writes a msi-ec sysfs attribute (group-writable by wheel, see
@@ -52,6 +53,14 @@ Singleton {
         writer.running = true;
     }
     Process { id: writer; onExited: if (!proc.running) proc.running = true }
+
+    // Gaming cooling profile: quiet / balanced / max (see scripts/game-power).
+    readonly property string gameProfile: d.game_profile ?? ""
+    readonly property bool gameActive: d.game_active === "1"
+    function setGameProfile(p) {
+        writer.command = [Quickshell.env("HOME") + "/.config/scripts/game-power", "set", p];
+        writer.running = true;
+    }
 
     // ---- CPU ----
     readonly property string cpuModel: d.cpu_model ?? ""

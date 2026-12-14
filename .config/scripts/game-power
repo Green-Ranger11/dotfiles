@@ -1,17 +1,44 @@
 #!/bin/sh
-# GameMode hook (~/.config/gamemode.ini): `game-power start` while a game runs,
-# `game-power end` after. MSI laptops (msi-ec) only; no-op elsewhere.
-#   start: max fans + EC "turbo". In comfort mode the GPU's thermal target is
-#          75 C and past it the driver drops to ~585 MHz; turbo raises it to
-#          87 C and the GPU power limit to ~105 W.
-#   end:   fans back to auto, and the shift mode PowerAuto (quickshell) would
-#          pick: comfort on AC, eco on battery.
+# Gaming cooling profiles for MSI laptops (msi-ec); no-op elsewhere.
+#   game-power start|end      GameMode hooks (~/.config/gamemode.ini)
+#   game-power set <profile>  pick the profile; applied now if a game is running
+#   game-power get            print the profile
+# Profiles (the Fans card in the Quickshell bar switches them):
+#   quiet     EC comfort, fans on their auto curve. Quietest, but the GPU's
+#             thermal target is 75 C and past it the driver drops to ~585 MHz,
+#             so expect lower fps in heavy scenes. For offices / meetings.
+#   balanced  EC turbo (GPU target 87 C, ~105 W), fans on turbo's auto curve.
+#   max       turbo + Cooler Boost (fans pinned at 100%). Coolest, loudest.
+# end: fans back to auto, and the shift mode PowerAuto (quickshell) would pick:
+# comfort on AC, eco on battery.
 d=/sys/devices/platform/msi-ec
-[ -w $d/cooler_boost ] || exit 0
+state=${XDG_STATE_HOME:-$HOME/.local/state}/game-power
+active=${XDG_RUNTIME_DIR:-/tmp}/game-power.active
+profile=$(cat "$state/profile" 2>/dev/null)
+case $profile in quiet|balanced|max) ;; *) profile=max ;; esac
+
+apply() {
+    [ -w $d/cooler_boost ] || return 0
+    case $1 in
+        quiet)    echo off > $d/cooler_boost; echo comfort > $d/shift_mode ;;
+        balanced) echo off > $d/cooler_boost; echo turbo > $d/shift_mode ;;
+        max)      echo on > $d/cooler_boost; echo turbo > $d/shift_mode ;;
+    esac
+}
+
 case $1 in
-    start) echo on > $d/cooler_boost; echo turbo > $d/shift_mode ;;
+    start) touch "$active"; apply "$profile" ;;
     end)
+        rm -f "$active"
+        [ -w $d/cooler_boost ] || exit 0
         echo off > $d/cooler_boost
         if grep -qx 1 /sys/class/power_supply/AC*/online /sys/class/power_supply/ADP*/online 2>/dev/null
         then echo comfort; else echo eco; fi > $d/shift_mode ;;
+    set)
+        case $2 in quiet|balanced|max) ;; *) echo "usage: game-power set quiet|balanced|max" >&2; exit 2 ;; esac
+        mkdir -p "$state" && echo "$2" > "$state/profile"
+        [ -e "$active" ] && apply "$2" ;;
+    get) echo "$profile" ;;
+    *) echo "usage: game-power start|end|set <quiet|balanced|max>|get" >&2; exit 2 ;;
 esac
+exit 0

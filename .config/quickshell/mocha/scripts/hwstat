@@ -65,6 +65,9 @@ if [ -d $ec ]; then
     echo "ec_boost=$(cat $ec/cooler_boost 2>/dev/null)"
     echo "ec_cpu=$(cat $ec/cpu/realtime_temperature 2>/dev/null),$(cat $ec/cpu/realtime_fan_speed 2>/dev/null)"
     echo "ec_gpu=$(cat $ec/gpu/realtime_temperature 2>/dev/null),$(cat $ec/gpu/realtime_fan_speed 2>/dev/null)"
+    # Gaming cooling profile (~/.config/scripts/game-power) and whether a game holds it.
+    echo "game_profile=$("$HOME/.config/scripts/game-power" get 2>/dev/null)"
+    [ -e "${XDG_RUNTIME_DIR:-/tmp}/game-power.active" ] && echo "game_active=1"
 fi
 
 # ---- GPUs -----------------------------------------------------------------

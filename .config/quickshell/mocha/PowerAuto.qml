@@ -25,7 +25,9 @@ Scope {
         // MSI EC shift mode (msi-ec; writable via ~/.config/msi-ec). Eco caps
         // CPU/GPU power on battery; comfort is the EC's balanced default.
         // No-op on machines without msi-ec or before the setup service ran.
-        ec.command = ["sh", "-c", `f=/sys/devices/platform/msi-ec/shift_mode; [ -w $f ] && echo ${bat ? "eco" : "comfort"} > $f || true`];
+        // While a game runs, scripts/game-power owns the EC (its profile
+        // would otherwise be reset to comfort by plugging in mid-game).
+        ec.command = ["sh", "-c", `f=/sys/devices/platform/msi-ec/shift_mode; [ -e "\${XDG_RUNTIME_DIR:-/tmp}/game-power.active" ] && exit 0; [ -w $f ] && echo ${bat ? "eco" : "comfort"} > $f || true`];
         ec.running = true;
 
         // Backlights: save on unplug, restore on plug-in (brightnessctl keeps

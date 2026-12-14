@@ -22,6 +22,16 @@ Stat {
                 { icon: Hw.modeIcon.boost, label: "Max", on: Hw.coolerBoost, act: () => Hw.ecWrite("cooler_boost", "on") },
             ] },
             { k: "Fan curve", v: Hw.ecFanMode });
+        if (Hw.gameProfile) r.push(
+            { h: Hw.gameActive ? "Gaming (game running)" : "Gaming (applied at game launch)" },
+            { k: "Profile", buttons: [
+                { icon: Hw.modeIcon.quiet, label: "Quiet", on: Hw.gameProfile === "quiet", act: () => Hw.setGameProfile("quiet") },
+                { icon: Hw.modeIcon.turbo, label: "Balanced", on: Hw.gameProfile === "balanced", act: () => Hw.setGameProfile("balanced") },
+                { icon: Hw.modeIcon.max, label: "Max", on: Hw.gameProfile === "max", act: () => Hw.setGameProfile("max") },
+            ] },
+            { k: "", v: ({ quiet: "comfort, auto fans · GPU throttles past 75°",
+                           balanced: "turbo, auto fans",
+                           max: "turbo + fans 100%" })[Hw.gameProfile] });
         const names = ["CPU fan", "GPU fan"];
         const duty = [Hw.ecCpu[1], Hw.ecGpu[1]];
         Hw.fans.forEach((rpm, i) => r.push({

@@ -1,0 +1,8 @@
+# Battery charge cap: stop charging at 80% (msi-ec restarts charging below 70%).
+# Keeps a laptop that lives on the charger from sitting at 100%.
+# The MSI EC remembers the value, but this reapplies it at boot in case a BIOS
+# update / EC reset clears it. Works for any laptop exposing the standard
+# charge_control_end_threshold (MSI via msi-ec, ASUS, Lenovo, ThinkPad...).
+# Install: sudo cp ~/.config/udev/72-battery-charge-cap.rules /etc/udev/rules.d/
+#          sudo udevadm control --reload && sudo udevadm trigger -s power_supply
+SUBSYSTEM=="power_supply", KERNEL=="BAT[0-9]*", ATTR{charge_control_end_threshold}="80"

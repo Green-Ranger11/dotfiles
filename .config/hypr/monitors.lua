@@ -44,3 +44,12 @@ hl.monitor({
     position = "auto",
     scale    = 1,
 })
+
+-- Phantom sink: a USB-C dock/adapter on the Stealth's NVIDIA DP-5 reports a
+-- 1920x1080@60 "Data Export Corporation EPDP" (serial 0x00000001) with no
+-- screen behind it. Enabled, it sat between the panel and the AOC, swallowing
+-- the cursor and windows and taking a workspace.
+hl.monitor({
+    output   = "desc:Data Export Corporation EPDP",
+    disabled = true,
+})

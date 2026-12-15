@@ -101,6 +101,10 @@ local function place_external_workspace()
     end
     if not target then return end
     for _, ws in ipairs(wss) do
+        -- Re-bind the rule too: the load-time ws3 rule can miss the AOC if it
+        -- isn't detected yet at login, and a reaped workspace would then be
+        -- recreated on the rule's (wrong) monitor.
+        hl.workspace_rule({ workspace = ws, monitor = target })
         -- focus first: Hyprland reaps empty workspaces, so the workspace may
         -- not exist yet and move alone fails with "Workspace not found".
         hl.dispatch(hl.dsp.focus({ workspace = tonumber(ws) }))
@@ -111,3 +115,9 @@ end
 
 hl.on("hyprland.start", place_external_workspace)
 hl.on("monitor.added", place_external_workspace)
+-- Unplugged at home: send ws3's rule back to the panel.
+hl.on("monitor.removed", function()
+    if not monitor_present("AOC 27G1G4") then
+        hl.workspace_rule({ workspace = "3", monitor = LAPTOP_PANEL })
+    end
+end)

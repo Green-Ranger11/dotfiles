@@ -119,7 +119,8 @@ end
 -- Screenshots (each command shared by its PRINT-key and letter-key binds)
 local shotFull = [[grim -o "$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')" ~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png && notify-send -a "Screenshot" "Screenshot saved" "Saved to Pictures/Screenshots"]]
 local shotEdit = [[grim -g "$(slurp)" - | swappy -f - && notify-send -a "Screenshot" "Screenshot saved" "Saved to Pictures"]]
-local shotClip = [[grim -g "$(slurp -d)" - | wl-copy]]
+-- Esc in slurp must stop here: piping an empty grim would wipe the clipboard.
+local shotClip = [[area=$(slurp -d) && grim -g "$area" - | wl-copy -t image/png && notify-send -a "Screenshot" -t 2000 "Screenshot copied" "Paste it anywhere"]]
 
 -- Full screen (focused monitor) straight to file
 hl.bind("PRINT",              hl.dsp.exec_cmd(shotFull))
@@ -130,6 +131,7 @@ hl.bind("CONTROL + I",        hl.dsp.exec_cmd(shotEdit))
 -- Region to clipboard
 hl.bind("SHIFT + CONTROL + PRINT", hl.dsp.exec_cmd(shotClip))
 hl.bind("SHIFT + CONTROL + I",     hl.dsp.exec_cmd(shotClip))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(shotClip)) -- same as Windows
 
 -- Move focus with mainMod + vim keys / arrow keys
 local focusDirs = { h = "left", l = "right", k = "up", j = "down",

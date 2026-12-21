@@ -3,44 +3,66 @@ import Quickshell
 import Quickshell.Io
 import ".."
 
-// openfortivpn@vodafone, through the shared vpn.sh: it carries the polkit
-// rule and the notifications, and on macOS (no systemd) runs the tunnel itself.
+// VPNs through the shared vpn.sh: openfortivpn@<name> for each
+// /etc/openfortivpn/<name>.conf (polkit rule, notifications, and on macOS it
+// runs the tunnel itself), plus Mullvad when its CLI is installed.
+// Click drops down a card with an Off/On switch per VPN.
 Stat {
     id: vpn
-    interactive: true
-    visible: state !== "missing"
+    visible: vpns.length > 0
 
-    // vpn.sh status (systemctl is-active): active / activating / deactivating / inactive / failed,
-    // or missing (no /etc/openfortivpn/vodafone.conf on this machine: hidden).
-    property string state: "missing"
-    readonly property bool connected: state === "active"
+    // [{ name, state }]; state = vpn.sh status: active / activating /
+    // deactivating / inactive / failed. Missing ones aren't listed.
+    property var vpns: []
+    readonly property var up: vpns.filter(v => v.state === "active")
+    readonly property bool connected: up.length > 0
     // Type=notify, so the unit sits in "activating" for the whole handshake.
-    readonly property bool busy: toggle.running || Sys.vpnToggling
-        || state === "activating" || state === "deactivating"
+    readonly property bool busy: connect.running || Sys.vpnToggling
+        || vpns.some(v => v.state === "activating" || v.state === "deactivating")
     readonly property string script: Quickshell.env("HOME") + "/.config/scripts/vpn.sh"
+
+    function label(n) { return n === "mullvad" ? "Mullvad" : n.charAt(0).toUpperCase() + n.slice(1); }
+
+    // Off/On for one VPN. Off while connecting cancels; it runs on its own
+    // process so it isn't stuck behind the blocking connect.
+    function set(v, on) {
+        const busyHere = v.state === "activating" || v.state === "deactivating";
+        if (on && (v.state === "active" || busyHere || connect.running)) return;
+        if (!on && v.state !== "active" && v.state !== "activating") return;
+        const p = on ? connect : quick;
+        p.command = ["sh", vpn.script, "toggle", v.name];
+        p.running = true;
+        kick.restart();
+    }
 
     Process {
         id: probe
-        command: ["sh", vpn.script, "status"]
+        command: ["sh", "-c", 'for f in /etc/openfortivpn/*.conf; do [ -e "$f" ] || continue; n=$(basename "$f" .conf); [ "$n" = config ] && continue; echo "$n $(sh "$0" status "$n")"; done; echo "mullvad $(sh "$0" status mullvad)"', vpn.script]
         stdout: StdioCollector {
-            onStreamFinished: vpn.state = text.trim()
+            onStreamFinished: vpn.vpns = text.split("\n").filter(l => l).map(l => {
+                const [name, state] = l.split(" ");
+                return { name: name, state: state };
+            }).filter(v => v.state !== "missing")
         }
     }
 
-    Process { id: toggle }
+    // Blocks until up or failed (vpn.sh gives up instead of letting it retry).
+    Process { id: connect; onExited: probe.running = true }
+    Process { id: quick; onExited: probe.running = true }
+    // Poll fast for a few seconds after a click, before the state flips.
+    Timer { id: kick; interval: 4000 }
 
     Component.onCompleted: probe.running = true
     // 10s at rest; 500ms while a connect/disconnect is in flight.
-    Timer { running: true; interval: vpn.busy ? 500 : 10000; repeat: true; onTriggered: probe.running = true }
+    Timer { running: true; interval: vpn.busy || kick.running ? 500 : 10000; repeat: true; onTriggered: probe.running = true }
     Connections {
         target: Sys
         function onVpnTogglingChanged() { probe.running = true; }
     }
 
-    // openfortivpn brings ppp0 up/down; any link change re-probes at once, so
-    // toggles from the network menu show without the 10s lag. macOS has no
-    // ip(8); its routing socket reports the same link changes (RTM_IF* lines,
-    // among route and ARP noise).
+    // openfortivpn brings ppp0 up/down and Mullvad its wg tunnel; any link
+    // change re-probes at once. macOS has no ip(8); its routing socket reports
+    // the same link changes (RTM_IF* lines, among route and ARP noise).
     Process {
         id: linkMonitor
         readonly property bool mac: Qt.platform.os === "osx"
@@ -57,25 +79,24 @@ Stat {
     icon: busy ? "\ueb19" : connected ? "\uf510" : "\ueb53"
     iconColor: busy ? Theme.accent : connected ? Theme.iconOn : Theme.iconDim
     spinning: busy
-    value: busy ? (connected || state === "deactivating" ? "…" : "VPN…") : connected ? "VPN" : ""
+    value: busy ? "VPN…" : connected ? up.map(v => label(v.name)).join(" + ") : ""
     valueColor: Theme.accent
 
-    clickHint: "click: " + (connected ? "disconnect" : "connect")
     detailsTitle: "VPN"
-    details: [
-        { k: "State", v: busy ? "switching\u2026" : connected ? "connected" : "off", c: connected ? Theme.accent : Theme.subtext0 },
-        { k: "Tunnel", v: Hw.vpnIf.length ? `${Hw.vpnIf[0]}  \u00b7  ${Hw.vpnIf[1]}` : "\u2014" },
-        { k: "Service", v: "openfortivpn" },
-    ]
-
-    onClicked: {
-        toggle.command = ["sh", vpn.script, "toggle"];
-        toggle.running = true;
-    }
-
-    // The unit blocks while connecting, so re-probe when the toggle returns.
-    Connections {
-        target: toggle
-        function onExited() { probe.running = true; }
+    details: {
+        const words = { active: "connected", activating: "connecting\u2026 (Off cancels)",
+            deactivating: "disconnecting\u2026", inactive: "off", failed: "failed" };
+        const r = [];
+        for (const v of vpns) {
+            r.push({ h: label(v.name) + (v.name === "mullvad" ? "" : "  \u00b7  work") },
+                { k: "VPN", buttons: [
+                    { icon: "\ueb53", label: "Off", on: v.state === "inactive" || v.state === "failed", act: () => vpn.set(v, false) },
+                    { icon: "\uf510", label: "On", on: v.state === "active", act: () => vpn.set(v, true) },
+                ] },
+                { k: "State", v: words[v.state] ?? v.state,
+                  c: v.state === "active" ? Theme.accent : v.state === "failed" ? Theme.red : Theme.subtext0 });
+        }
+        if (Hw.vpnIf.length) r.push({ h: "Tunnel" }, { k: Hw.vpnIf[0], v: Hw.vpnIf[1] });
+        return r;
     }
 }

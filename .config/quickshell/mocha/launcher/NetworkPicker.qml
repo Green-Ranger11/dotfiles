@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import ".."
 
-// Network menu: openfortivpn tunnels + Wi-Fi, in the shared picker chrome.
+// Network menu: openfortivpn tunnels, Mullvad + Wi-Fi, in the shared picker chrome.
 // Toggled over IPC (qs ipc call network toggle) and by the bar's network icon.
 //
 // ponytail: skipped - 802.1X/enterprise Wi-Fi, hidden SSIDs, IP settings.
@@ -13,7 +13,7 @@ Scope {
     id: root
 
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
-    // [{ name, active }] from /etc/openfortivpn/<name>.conf; "config" is the
+    // [{ name, active }] from /etc/openfortivpn/<name>.conf (+ mullvad); "config" is the
     // bare-openfortivpn default, not a unit instance.
     property var vpns: []
     // Network waiting on the password prompt.
@@ -204,7 +204,7 @@ Scope {
 
     Process {
         id: vpnList
-        command: ["sh", "-c", 'for f in /etc/openfortivpn/*.conf; do [ -e "$f" ] || continue; n=$(basename "$f" .conf); [ "$n" = config ] && continue; printf "%s %s\\n" "$n" "$(sh "$HOME/.config/scripts/vpn.sh" status "$n")"; done']
+        command: ["sh", "-c", 'for f in /etc/openfortivpn/*.conf; do [ -e "$f" ] || continue; n=$(basename "$f" .conf); [ "$n" = config ] && continue; printf "%s %s\\n" "$n" "$(sh "$HOME/.config/scripts/vpn.sh" status "$n")"; done; m=$(sh "$HOME/.config/scripts/vpn.sh" status mullvad); [ "$m" = missing ] || echo "mullvad $m"']
         stdout: StdioCollector {
             onStreamFinished: root.vpns = text.split("\n").filter(l => l).map(l => {
                 const [name, state] = l.split(" ");

@@ -1,0 +1,73 @@
+#!/bin/bash
+# Set the system timezone from where the internet connection appears to be,
+# for travelling. NetworkManager dispatcher hook: runs on every connection
+# "up" and whenever connectivity becomes full (e.g. after an airport portal).
+#
+# Install (root-owned copy: dispatcher scripts run as root, so it can't be
+# a symlink into $HOME):
+#   sudo install -m 755 -o root -g root ~/.config/scripts/tz-auto /etc/NetworkManager/dispatcher.d/90-tz-auto
+# Remove: sudo rm /etc/NetworkManager/dispatcher.d/90-tz-auto
+# Log:    journalctl -t tz-auto
+# Dry run as yourself: ~/.config/scripts/tz-auto --dry-run
+#
+# Skipped while a VPN is up (Vodafone ppp0, Mullvad wg, any tun): the exit
+# IP would put the clock in the VPN's country. Roaming mobile data can also
+# exit in the SIM's home country; then set it by hand with timedatectl.
+
+DRY=0
+[ "$1" = --dry-run ] && DRY=1
+
+if [ $DRY = 0 ]; then
+	case "$2" in
+	up) ;;
+	connectivity-change) [ "$CONNECTIVITY_STATE" = FULL ] || exit 0 ;;
+	*) exit 0 ;;
+	esac
+fi
+
+log() { if [ $DRY = 1 ]; then echo "$*"; else logger -t tz-auto "$*"; fi; }
+
+for t in /sys/class/net/ppp* /sys/class/net/tun* /sys/class/net/wg*; do
+	[ -e "$t" ] && { log "skipped: VPN ${t##*/} is up"; exit 0; }
+done
+
+# One run at a time: "up" and "connectivity-change" often fire together.
+lock=/run/lock/tz-auto.lock
+[ -w /run/lock ] || lock="${XDG_RUNTIME_DIR:-/tmp}/tz-auto.lock"
+exec 9>"$lock"
+flock -n 9 || exit 0
+
+# Two keyless services, first valid answer wins. Only an IANA name that exists
+# in zoneinfo is accepted, so a captive portal page can't set garbage.
+lookup() {
+	curl -fsS -m 6 https://ipwho.is/ 2>/dev/null | jq -r '.timezone.id // empty' 2>/dev/null
+	curl -fsS -m 6 'http://ip-api.com/line/?fields=timezone' 2>/dev/null
+}
+tz=""
+for _ in 1 2 3; do
+	while read -r c; do
+		[[ $c =~ ^[A-Za-z_]+(/[A-Za-z0-9_+-]+)+$ ]] && [ -f "/usr/share/zoneinfo/$c" ] && { tz=$c; break; }
+	done < <(lookup)
+	[ -n "$tz" ] && break
+	sleep 5
+done
+[ -z "$tz" ] && { log "no answer from the location services"; exit 0; }
+
+cur=$(timedatectl show -p Timezone --value)
+[ "$tz" = "$cur" ] && { log "already $tz"; exit 0; }
+
+if [ $DRY = 1 ]; then
+	log "would change $cur -> $tz"
+	exit 0
+fi
+timedatectl set-timezone "$tz" || { log "failed to set $tz"; exit 1; }
+log "changed $cur -> $tz"
+
+# Tell whoever is logged in graphically.
+for bus in /run/user/*/bus; do
+	uid=$(basename "$(dirname "$bus")")
+	user=$(id -nu "$uid" 2>/dev/null) || continue
+	runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+		notify-send -a "Clock" "󰥔 Timezone: $tz" "Was $cur (from your network's location)" 2>/dev/null &
+done
+exit 0

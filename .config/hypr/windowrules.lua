@@ -70,4 +70,5 @@ hl.layer_rule({ name = "qs-bar-blur", match = { namespace = "^(quickshell-bar)$"
 -- Android Emulator (XWayland): float at its own size. Tiled, the phone screen
 -- gets squeezed into a column and its toolbar (a separate window the emulator
 -- keeps beside the main one) lands off-screen. Covers Extended Controls too.
-hl.window_rule({ name = "android-emu-float", match = { class = "^(Emulator)$" }, float = true })
+-- Opens on workspace 2 (next to the terminal); still free to move after.
+hl.window_rule({ name = "android-emu-float", match = { class = "^(Emulator)$" }, float = true, workspace = "2" })

@@ -36,5 +36,9 @@ hl.on("hyprland.start", function()
     -- vesktop-bin is a native package (/usr/bin/vesktop) -- NOT a flatpak.
     -- ~/.local/bin/vesktop wraps /usr/bin/vesktop: keeps it off the NVIDIA
     -- dGPU on battery. ~/.local/bin is not on Hyprland's PATH, hence absolute.
-    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/vesktop")
+    -- Waits for real internet (NetworkManager connectivity "full", not just a
+    -- Wi-Fi link or a captive portal): started offline, Discord's page fails
+    -- to load and Vesktop mistakes it for a broken install ("Vesktop failed
+    -- to start", Repair/Quit). Offline at login, it opens once you're online.
+    hl.exec_cmd([[sh -c 'until [ "$(nmcli -t networking connectivity)" = full ]; do sleep 3; done; exec "$HOME/.local/bin/vesktop"']])
 end)

@@ -21,6 +21,26 @@ UNIT="openfortivpn@$NAME.service"
 # one to the bar); the toggle still works without it.
 notify() { command -v notify-send >/dev/null && notify-send "$@"; }
 
+# Plain-words reason for a failed connect, from the VPN's own log on stdin
+# (only this attempt's lines). Shown in the notification.
+explain() {
+	log=$(cat)
+	m() { grep -qiE "$1" <<<"$log"; }
+	if m 'certificate validation failed'; then echo "The gateway's security certificate isn't trusted (did it change?)"
+	elif m 'check the password'; then echo "Login rejected: wrong username or password"
+	elif m 'tunnel mode is allowed'; then echo "Login worked, but the gateway refused the tunnel (realm or account permissions)"
+	elif m 'SAML|Failed to get PIN|cookie'; then echo "The sign-in step (SAML / 2FA) failed"
+	elif m 'Could not load configuration file'; then echo "The VPN config file is missing or unreadable"
+	elif m 'resolve|Name or service not known|getaddrinfo'; then echo "Can't find the gateway: DNS lookup failed"
+	elif m 'Connection refused'; then echo "The gateway refused the connection"
+	elif m 'No route to host|Network is unreachable'; then echo "No route to the gateway: check your internet connection"
+	elif m 'timed out|timeout'; then echo "The gateway didn't answer (blocked from this network or country?)"
+	else
+		e=$(grep -m1 -oE '(ERROR|error):? .*' <<<"$log" | sed -E 's/^(ERROR|error):? +//')
+		echo "${e:0:160}" | grep . || echo "Connection failed, and the VPN gave no reason"
+	fi
+}
+
 # Set by a cancel, so the blocked connect that it ends reports nothing.
 CANCELLED="${XDG_RUNTIME_DIR:-/tmp}/vpn-cancelled-$NAME"
 
@@ -43,7 +63,7 @@ if [ "$NAME" = mullvad ]; then
 		if [ -n "$exp" ] && [ "$(date -d "$exp" +%s 2>/dev/null || echo 0)" -lt "$(date +%s)" ]; then
 			echo "Subscription expired on ${exp%% *}: add time at mullvad.net"
 		else
-			echo "Failed to connect — check: mullvad status"
+			mullvad status -j 2>/dev/null | jq -r '[.details | .. | strings] | join(" ")' | explain
 		fi
 	}
 elif [ "$(uname)" = Darwin ]; then
@@ -62,19 +82,13 @@ elif [ "$(uname)" = Darwin ]; then
 	}
 	vpn_start() { sudo -n /usr/local/libexec/openfortivpn-ctl start "$NAME" 2>/dev/null; }
 	vpn_stop() { sudo -n /usr/local/libexec/openfortivpn-ctl stop "$NAME"; }
-	vpn_why() { echo "Failed to connect — check: /var/run/openfortivpn/$NAME.log"; }
+	vpn_why() { cat "/var/run/openfortivpn/$NAME.log" 2>/dev/null | explain; }
 else
 	vpn_status() { systemctl is-active "$UNIT"; }
 	# start blocks until the tunnel is up (Type=notify) or the unit fails
 	vpn_start() { systemctl start "$UNIT" 2>/dev/null; }
 	vpn_stop() { systemctl stop "$UNIT"; }
-	vpn_why() {
-		if journalctl -u "$UNIT" -n 20 -o cat 2>/dev/null | grep -q 'timed out'; then
-			echo "Gateway didn't answer (blocked from this network or country?) — gave up"
-		else
-			echo "Failed to connect — check: journalctl -u $UNIT"
-		fi
-	}
+	vpn_why() { journalctl -u "$UNIT" --since "@$T0" -o cat 2>/dev/null | explain; }
 fi
 
 case "$1" in
@@ -91,6 +105,7 @@ toggle)
 		;;
 	*)
 		rm -f "$CANCELLED"
+		T0=$(date +%s)
 		if vpn_start && [ "$(vpn_status)" = active ]; then
 			notify -a "VPN" "󰖂 VPN: $NAME" "Connected"
 		elif [ -e "$CANCELLED" ]; then
